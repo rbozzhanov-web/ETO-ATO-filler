@@ -125,6 +125,16 @@ keeps as little as it can: the text copy of the PDF that reading it needs is let
 go straight afterwards and rebuilt only for Save or a chart, and a decoded chart
 — some ten megabytes once drawn — is released when the chart viewer closes.
 
+Going into the background it lets go of more. The keypad's sound engine, which
+otherwise ran from the first key press to the end of the session, is closed and
+made again at the next key press; and the PDF's 2 MB in memory is dropped when
+the stored copy of this very PDF is there to read it back from — Save or a chart
+reads it back, and checks its digest, the next time either needs it. This matters
+because the flash on returning from ForeFlight is not the app's own: when iPadOS
+has unloaded the app it shows a white veil over the app's snapshot and then a
+black screen while it reloads it, before a line of the app runs. An app that
+holds less in the background is one iPadOS is less ready to unload.
+
 iPadOS relaunches an unloaded app behind its launch screen, which is plain white
 unless the app supplies one. `index.html` links a launch image for each iPad
 screen size and orientation (`splash/`, written by `scripts/make-splash.js`), in

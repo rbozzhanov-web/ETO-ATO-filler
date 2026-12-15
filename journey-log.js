@@ -305,6 +305,15 @@ function flushSave(){ if(saveTimer) saveNow(); }
 // a PWA restart cannot lose the final entry.
 addEventListener('pagehide', flushSave);
 document.addEventListener('visibilitychange', ()=>{ if(document.hidden) flushSave(); });
+// The keypad's sound engine is let go on the way into the background and made
+// again at the next key press: an app holding less is one iPadOS is less ready
+// to unload while the crew is in another (app.js, lightenForBackground).
+function npRelease(){
+  if(NP_ACTX){ try{ NP_ACTX.close().catch(()=>{}); }catch(e){} }
+  NP_ACTX = null; NP_NOISE = null;
+}
+addEventListener('pagehide', ()=> npRelease());
+document.addEventListener('visibilitychange', ()=>{ if(document.hidden) npRelease(); });
 
 // Updating a hidden standalone app forces WebKit to redraw fixed and blurred
 // layers (the numpad) just as it is being frozen. Leave that alone until the
@@ -518,7 +527,7 @@ function npClick(){
   try{
     NP_ACTX = NP_ACTX || new (window.AudioContext || window.webkitAudioContext)();
     const ctx = NP_ACTX;
-    if (ctx.state === 'suspended') ctx.resume();
+    if (ctx.state === 'suspended') ctx.resume().catch(() => {});   // closed meanwhile: the click is simply lost
     // Built once and replayed: the buffer is the same every press, only the
     // envelope is redrawn, which is cheaper than regenerating noise per key.
     if (!NP_NOISE){

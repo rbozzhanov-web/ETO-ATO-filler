@@ -144,11 +144,17 @@ function npHide({ revealActuals = false } = {}){
 // wooden it is, the low-pass takes the hiss off the top, and the whole thing
 // decays inside 25ms.
 let NP_ACTX = null, NP_NOISE = null;
+// Closed whenever the app goes into the background (lightenForBackground) and
+// made again at the next key press.
+function npRelease(){
+  if (NP_ACTX){ try { NP_ACTX.close().catch(() => {}); } catch(e){} }
+  NP_ACTX = null; NP_NOISE = null;
+}
 function npClick(){
   try{
     NP_ACTX = NP_ACTX || new (window.AudioContext || window.webkitAudioContext)();
     const ctx = NP_ACTX;
-    if (ctx.state === 'suspended') ctx.resume();
+    if (ctx.state === 'suspended') ctx.resume().catch(() => {});   // closed meanwhile: the click is simply lost
     // Built once and replayed: the buffer is the same every press, only the
     // envelope is redrawn, which is cheaper than regenerating noise per key.
     if (!NP_NOISE){
@@ -3057,6 +3063,29 @@ function restore(){
 // swallow the last keystrokes. Both events fire before the app is frozen.
 addEventListener('pagehide', flushSave);
 document.addEventListener('visibilitychange', () => { if (document.hidden) flushSave(); });
+
+/* ---- light in the background ----
+   While the crew is in ForeFlight iPadOS unloads whichever app in the
+   background holds the most it can take back, and an unloaded app is reloaded
+   on the way back — behind a white veil and a black screen of iPadOS's own,
+   drawn before a line of this app runs. So what is not needed in the background
+   is let go on the way into it, and taken up again when next wanted:
+   - the keypad's sound engine, which otherwise runs from the first key press
+     to the end of the session — an audio thread and its buffers, for a click;
+   - the PDF's 2 MB in memory, when the stored copy of this very PDF is there
+     to read it back from (ensureRaw does, and checks its digest, the first
+     time Save or a chart needs it). Not while a chart or a document is open
+     on screen: that is coming straight back. */
+function lightenForBackground(){
+  npRelease();
+  if (!RAW || DOC || !HASH || !$('#charts').classList.contains('hide')) return;
+  let meta = null;
+  try { meta = JSON.parse(localStorage.getItem(OFPStorage.LAST) || 'null'); } catch(e){}
+  if (!meta || meta.hash !== HASH || meta.name !== NAME || meta.size !== SIZE) return;
+  RAW = null; RAW_WAIT = null;
+}
+addEventListener('pagehide', lightenForBackground);
+document.addEventListener('visibilitychange', () => { if (document.hidden) lightenForBackground(); });
 
 /* ================= session survival =================
    The form state fits in localStorage, the PDF does not — it goes to IndexedDB so
