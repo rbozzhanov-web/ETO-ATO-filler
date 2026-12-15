@@ -501,60 +501,14 @@ function npHide(){
   numpad.classList.remove('show');
   document.body.classList.remove('numpad-open');
 }
-// A synthesized tock rather than a fetched sound file, so the page stays
-// self-contained. There is no Web API to read the ring/silent switch or the
-// system's own "Keyboard Clicks" setting, so this leans on iOS Safari's own
-// behaviour of muting exactly this kind of ambient Web Audio output when the
-// switch is set to silent — the same way the system keyboard's own clicks go
-// quiet, without this code ever having to know the switch's state itself.
-// The system's key sound is percussive, not musical: a broadband transient
-// that is over almost before it starts. So it is carved out of noise rather
-// than played on an oscillator — a tone at any pitch reads as a beep, which
-// is the one thing a keyboard never sounds like. The band-pass sets how
-// wooden it is, the low-pass takes the hiss off the top, and the whole thing
-// decays inside 25ms.
-let NP_ACTX = null, NP_NOISE = null;
-function npClick(){
-  try{
-    NP_ACTX = NP_ACTX || new (window.AudioContext || window.webkitAudioContext)();
-    const ctx = NP_ACTX;
-    if (ctx.state === 'suspended') ctx.resume();
-    // Built once and replayed: the buffer is the same every press, only the
-    // envelope is redrawn, which is cheaper than regenerating noise per key.
-    if (!NP_NOISE){
-      const n = Math.ceil(ctx.sampleRate * .03);
-      NP_NOISE = ctx.createBuffer(1, n, ctx.sampleRate);
-      const d = NP_NOISE.getChannelData(0);
-      for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
-    }
-    const t = ctx.currentTime;
-    const src = ctx.createBufferSource(); src.buffer = NP_NOISE;
-    const bp = ctx.createBiquadFilter();
-    bp.type = 'bandpass'; bp.frequency.value = 1400; bp.Q.value = .7;
-    const lp = ctx.createBiquadFilter();
-    lp.type = 'lowpass'; lp.frequency.value = 4200;
-    const gain = ctx.createGain();
-    // exponential ramps cannot touch zero, hence the floor at both ends.
-    // .45 at the gain stage, not at the ear: the two filters take roughly 8dB
-    // back out of it, landing the sound near .18 peak — present, but well
-    // under the alert tones this app already makes.
-    gain.gain.setValueAtTime(.0001, t);
-    gain.gain.exponentialRampToValueAtTime(.45, t + .001);
-    gain.gain.exponentialRampToValueAtTime(.0001, t + .032);
-    src.connect(bp).connect(lp).connect(gain).connect(ctx.destination);
-    src.start(t); src.stop(t + .03);
-  }catch(e){}
-}
 numpad.querySelectorAll('[data-k]').forEach(b => b.addEventListener('pointerdown', e => {
   e.preventDefault();
-  npClick();
   b.dataset.k === 'del' ? npDelete() : npInsert(b.dataset.k);
 }));
 document.getElementById('numpadDone').addEventListener('pointerdown', e => {
   e.preventDefault();
   const el = NP_TARGET;
   if (!el) return;
-  npClick();
   el.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
   if (document.activeElement === el) el.blur();
 });
@@ -565,7 +519,6 @@ document.getElementById('numpadPrev').addEventListener('pointerdown', e => {
   e.preventDefault();
   const el = NP_TARGET;
   if (!el || e.currentTarget.disabled) return;
-  npClick();
   el.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', shiftKey: true, bubbles: true, cancelable: true }));
 });
 document.addEventListener('focusin', e => {
@@ -592,7 +545,7 @@ function npHideForce(){
   npHide();
   if (el) el.blur();
 }
-document.getElementById('numpadHide').addEventListener('pointerdown', e => { e.preventDefault(); npClick(); npHideForce(); });
+document.getElementById('numpadHide').addEventListener('pointerdown', e => { e.preventDefault(); npHideForce(); });
 // A tap anywhere outside the field and the keypad itself dismisses it, the way
 // tapping elsewhere on the page dismisses the system keyboard.
 document.addEventListener('pointerdown', e => {

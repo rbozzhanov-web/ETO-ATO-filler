@@ -131,56 +131,11 @@ function npHide({ revealActuals = false } = {}){
   document.body.classList.remove('numpad-open');
   if (revealActuals) revealActualsAfterNumpad(el);
 }
-// A synthesized tock rather than a fetched sound file, so the page stays
-// self-contained. There is no Web API to read the ring/silent switch or the
-// system's own "Keyboard Clicks" setting, so this leans on iOS Safari's own
-// behaviour of muting exactly this kind of ambient Web Audio output when the
-// switch is set to silent — the same way the system keyboard's own clicks go
-// quiet, without this code ever having to know the switch's state itself.
-// The system's key sound is percussive, not musical: a broadband transient
-// that is over almost before it starts. So it is carved out of noise rather
-// than played on an oscillator — a tone at any pitch reads as a beep, which
-// is the one thing a keyboard never sounds like. The band-pass sets how
-// wooden it is, the low-pass takes the hiss off the top, and the whole thing
-// decays inside 25ms.
-let NP_ACTX = null, NP_NOISE = null;
-function npClick(){
-  try{
-    NP_ACTX = NP_ACTX || new (window.AudioContext || window.webkitAudioContext)();
-    const ctx = NP_ACTX;
-    if (ctx.state === 'suspended') ctx.resume();
-    // Built once and replayed: the buffer is the same every press, only the
-    // envelope is redrawn, which is cheaper than regenerating noise per key.
-    if (!NP_NOISE){
-      const n = Math.ceil(ctx.sampleRate * .03);
-      NP_NOISE = ctx.createBuffer(1, n, ctx.sampleRate);
-      const d = NP_NOISE.getChannelData(0);
-      for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
-    }
-    const t = ctx.currentTime;
-    const src = ctx.createBufferSource(); src.buffer = NP_NOISE;
-    const bp = ctx.createBiquadFilter();
-    bp.type = 'bandpass'; bp.frequency.value = 1400; bp.Q.value = .7;
-    const lp = ctx.createBiquadFilter();
-    lp.type = 'lowpass'; lp.frequency.value = 4200;
-    const gain = ctx.createGain();
-    // exponential ramps cannot touch zero, hence the floor at both ends.
-    // .45 at the gain stage, not at the ear: the two filters take roughly 8dB
-    // back out of it, landing the sound near .18 peak — present, but well
-    // under the alert tones this app already makes.
-    gain.gain.setValueAtTime(.0001, t);
-    gain.gain.exponentialRampToValueAtTime(.45, t + .001);
-    gain.gain.exponentialRampToValueAtTime(.0001, t + .032);
-    src.connect(bp).connect(lp).connect(gain).connect(ctx.destination);
-    src.start(t); src.stop(t + .03);
-  }catch(e){}
-}
 // pointerdown, not click: click fires after the field below has already blurred
 // from the tap landing outside it, by which point NP_TARGET is already gone.
 numpad.querySelectorAll('[data-k]').forEach(b => b.addEventListener('pointerdown', e => {
   e.preventDefault();
   if (b.dataset.k === 'sign' && !b.classList.contains('on')) return;
-  npClick();
   b.dataset.k === 'del' ? npDelete() : b.dataset.k === 'sign' ? npSign() : npInsert(b.dataset.k);
 }));
 // A temperature is below zero unless the crew says otherwise: the sign key turns
@@ -200,7 +155,6 @@ $('#numpadDone').addEventListener('pointerdown', e => {
   e.preventDefault();
   const el = NP_TARGET;
   if (!el) return;
-  npClick();
   el.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
   if (document.activeElement === el) el.blur();
 });
@@ -211,7 +165,6 @@ $('#numpadPrev').addEventListener('pointerdown', e => {
   e.preventDefault();
   const el = NP_TARGET;
   if (!el || e.currentTarget.disabled) return;
-  npClick();
   el.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', shiftKey: true, bubbles: true, cancelable: true }));
 });
 document.addEventListener('focusin', e => {
@@ -300,7 +253,7 @@ for (const ev of ['pointerdown', 'keydown', 'input', 'wheel', 'touchmove', 'scro
 document.addEventListener('visibilitychange', () => { if (!document.hidden) idlePoke(); });
 idlePoke();
 $('#numpadHide').addEventListener('pointerdown', e => {
-  e.preventDefault(); npClick(); npHideForce();
+  e.preventDefault(); npHideForce();
 });
 // A tap anywhere outside the field and the keypad itself dismisses it, the way
 // tapping elsewhere on the page dismisses the system keyboard. Tapping the field
@@ -3057,6 +3010,27 @@ function restore(){
 // swallow the last keystrokes. Both events fire before the app is frozen.
 addEventListener('pagehide', flushSave);
 document.addEventListener('visibilitychange', () => { if (document.hidden) flushSave(); });
+
+/* ---- light in the background ----
+   While the crew is in ForeFlight iPadOS unloads whichever app in the
+   background holds the most it can take back, and an unloaded app is reloaded
+   on the way back — behind a white veil and a black screen of iPadOS's own,
+   drawn before a line of this app runs. So what is not needed in the background
+   is let go on the way into it, and taken up again when next wanted: the
+   PDF's 2 MB in memory, when the stored copy of this very PDF is there to
+   read it back from (ensureRaw does, and checks its digest, the first time
+   Save or a chart needs it). Not while a chart or a document is open on
+   screen: that is coming straight back. The keypad makes no sound at all, so
+   there is no audio engine to keep or close. */
+function lightenForBackground(){
+  if (!RAW || DOC || !HASH || !$('#charts').classList.contains('hide')) return;
+  let meta = null;
+  try { meta = JSON.parse(localStorage.getItem(OFPStorage.LAST) || 'null'); } catch(e){}
+  if (!meta || meta.hash !== HASH || meta.name !== NAME || meta.size !== SIZE) return;
+  RAW = null; RAW_WAIT = null;
+}
+addEventListener('pagehide', lightenForBackground);
+document.addEventListener('visibilitychange', () => { if (document.hidden) lightenForBackground(); });
 
 /* ================= session survival =================
    The form state fits in localStorage, the PDF does not — it goes to IndexedDB so

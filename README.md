@@ -125,6 +125,14 @@ keeps as little as it can: the text copy of the PDF that reading it needs is let
 go straight afterwards and rebuilt only for Save or a chart, and a decoded chart
 — some ten megabytes once drawn — is released when the chart viewer closes.
 
+Going into the background it lets go of more: the PDF's 2 MB in memory is
+dropped when the stored copy of this very PDF is there to read it back from — Save or a chart
+reads it back, and checks its digest, the next time either needs it. This matters
+because the flash on returning from ForeFlight is not the app's own: when iPadOS
+has unloaded the app it shows a white veil over the app's snapshot and then a
+black screen while it reloads it, before a line of the app runs. An app that
+holds less in the background is one iPadOS is less ready to unload.
+
 iPadOS relaunches an unloaded app behind its launch screen, which is plain white
 unless the app supplies one. `index.html` links a launch image for each iPad
 screen size and orientation (`splash/`, written by `scripts/make-splash.js`), in
@@ -315,12 +323,7 @@ whatever that field's own Return key would have — **Next** across a run of box
 the takeoff time, **Done** wherever nothing moves — so filling a column works exactly as it
 did with the system keyboard raised. Mirrored opposite it, top left, **Previous** steps back
 the same way Shift+Return already does with a keyboard attached; greyed out on the first box
-of a run, since there is nowhere behind it to go. Every key answers with the same soft tock
-the system keyboard's own keys make — carved out of noise rather than played as a tone, since
-a tone at any pitch reads as a beep and a keyboard never sounds like one. There is no way for
-the page to ask the ring/silent switch its state, so this leans on the same thing Safari
-itself does — going quiet when the switch is set to silent, without the app ever having to
-know.
+of a run, since there is nowhere behind it to go. The keys make no sound.
 
 It opens for any field that gains focus, the way the system keyboard would — a tap, Tab, a
 hardware keyboard's own Up/Down between fields, even Safari's own field-navigation chevrons in
@@ -368,7 +371,7 @@ the button decodes back into the document. Setup is a one-time Shortcut — see
 iPadOS drops background apps when it needs memory. The loaded plan is kept on the device
 alongside everything typed into it, so opening the app again brings the same document back
 with the takeoff time, the actuals and the altimeter readings already in place — no need to
-find the file again. Cross-checks that have already sounded do not sound a second time.
+find the file again.
 **Reset** is what clears it and returns to an empty drop zone.
 
 ## Direct to a waypoint

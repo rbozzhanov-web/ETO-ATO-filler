@@ -868,6 +868,36 @@ try {
     await page.close();
   }
 
+  /* ---- light in the background ----
+     On the way into the background the app lets go of the PDF's bytes, which
+     the stored copy gives back, so iPadOS has less reason to unload it while
+     the crew is in ForeFlight. Saving afterwards reads the PDF back and still
+     writes it. The keypad makes no sound, so no audio engine is ever made. */
+  {
+    const { page, problems } = await open('index.html');
+    const r = await page.evaluate(async a => {
+      await loadBuffer('BG.pdf', a.length, new Uint8Array(a).buffer, false);
+      document.querySelector('#etd').value = '1000';
+      document.querySelector('#calc').click();
+      await new Promise(res => setTimeout(res, 400));             // the stored copy is written
+      document.querySelector('#numpad [data-k="1"]').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
+      const before = { audio: typeof NP_ACTX !== 'undefined' || typeof npClick !== 'undefined', raw: !!RAW };
+      Object.defineProperty(document, 'hidden', { configurable: true, get: () => true });
+      document.dispatchEvent(new Event('visibilitychange'));
+      const away = { raw: !!RAW };
+      delete document.hidden;
+      document.dispatchEvent(new Event('visibilitychange'));
+      await ensureRaw();
+      const saved = new Uint8Array(await build().arrayBuffer());
+      return { before, away, saved: saved.length > 0 && String.fromCharCode(...saved.slice(0, 5)) === '%PDF-' };
+    }, ofpPdf([0, 20, 40, 60]));
+    check(!r.before.audio, 'a key press makes no sound: there is no audio engine at all');
+    check(r.before.raw && !r.away.raw, 'going into the background lets go of the PDF in memory' + ` (${JSON.stringify(r)})`);
+    check(r.saved, 'and Save PDF afterwards reads the stored copy back and still writes the PDF');
+    check(problems.length === 0, 'no console errors' + (problems.length ? ': ' + problems.join(' | ') : ''));
+    await page.close();
+  }
+
   /* ---- a check fallen due flashes its step ----
      No more "alert me" checkbox and beep: a check that has fallen due and is not
      recorded makes its step's badge flash blue and red until the figures are in —
