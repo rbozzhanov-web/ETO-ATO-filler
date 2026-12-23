@@ -1736,6 +1736,8 @@ async function parse(buf){
   // The OFP's own WIND column, found by its heading and carried from page to
   // page: the columns stand at the same x throughout the waypoint table.
   let windSpan = null;
+  // And its SR column — the shear rate, headed on the same line as ATO.
+  let srSpan = null;
   let anchor = 0, fpl = null;
 
   for (let p = 0; p < pages.length; p++){
@@ -1791,6 +1793,8 @@ async function parse(buf){
       const tk = tokenize(chars, cw);
       allLines.push({ page: p, base: last.base, x: chars[0].x, text: tk.join(' ') });
       if (tk[tk.length - 1] === 'ATO' && last.x > 460 && last.x < 540){
+        const sh = tokensX(chars, cw).find(t => t.t === 'SR');
+        if (sh) srSpan = sh;
         headers.push({ page: p, base: last.base, size: last.size, cw, font });
         continue;
       }
@@ -1832,6 +1836,16 @@ async function parse(buf){
         const above = row.base + 12, from = best.x - cw, to = best.x + 11 * cw;
         row.wfree = !pageChars.some(c => Math.abs(c.base - above) < 4 && c.x >= from && c.x <= to);
       }
+    }
+    /* The shear rate: the one or two figures standing under the SR heading, on
+       the waypoint's lower line — the heading's own line is the lower of the
+       two, "MAC SR ITT/FTT ... ATO". Every line of dots is read here; which are
+       lower ones is settled when they are paired below. By position and never
+       by counting along the line: a TOC prints no coordinates, and the figure
+       would be a different one along. */
+    if (srSpan) for (const k of pageRows){
+      const t = dotRows[k].tx.find(t => t.x < srSpan.x1 && t.x1 > srSpan.x);
+      if (t && /^\d{1,2}$/.test(t.t)) dotRows[k].sr = +t.t;
     }
   }
 
@@ -1887,6 +1901,7 @@ async function parse(buf){
     if (ttm < prev){ sec++; cum = 0; }
     prev = ttm; cum += +et;
     pairs.push({ i: pairs.length, wp: a.tok[0], et: +et, cum, sec, page: a.page,
+                 sr: b.sr ?? null,
                  wind: a.wind || null, wx: a.wind ? a.wx : null, wfree: !!a.wfree,
                  ex: a.x, ey: a.base, ax: b.x, ay: b.base, size: a.size, cw: a.cw, font: a.font,
                  rem: /^\d+$/.test(rem) ? +rem : null, drift: cum !== ttm });
@@ -2624,6 +2639,8 @@ function cellInput(cls, i, len, placeholder, value, tdCls){
   return td;
 }
 
+// The shear rate from which a waypoint's SR is shown in red.
+const SR_HIGH = 5;
 function render(t0, arr){
   const last = RESULT.filter(p => p.sec === 1).slice(-1)[0];
   const stats = $('#stats');
@@ -2651,7 +2668,7 @@ function render(t0, arr){
       lastSec = p.sec;
       const h = tb.insertRow(); h.className = 'hdr';
       const td = mk('td', null, p.sec === 1 ? 'Main route' : 'Alternate route (ALTN)');
-      td.colSpan = 9;
+      td.colSpan = 10;
       h.appendChild(td);
     }
     const a = ACT[p.i] || {};
@@ -2661,6 +2678,8 @@ function render(t0, arr){
     r.appendChild(mk('td', 'num', p.et));
     r.appendChild(mk('td', 'num', hhmm(p.cum)));
     r.appendChild(mk('td', 'eto', fmt(p.t)));
+    // Not read is a dash, never a nought: no figure is not the same as no shear.
+    r.appendChild(mk('td', 'sr' + (p.sr >= SR_HIGH ? ' high' : ''), p.sr ?? '\u2014'));
     r.appendChild(cellInput('ato numkey', p.i, 4, fmt(p.t), a.ato || ''));
     const remTd = mk('td', 'num', p.rem ?? '—');
     remTd.appendChild(mk('span', 'fobexp'));

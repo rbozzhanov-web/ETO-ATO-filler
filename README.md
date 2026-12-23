@@ -287,6 +287,10 @@ contexts, so everything works on either.
    are printed only where that line is blank; a waypoint whose wind column has print above it,
    or whose wind could not be found, is named by Save instead, and nothing is written over it.
 
+   **SR**, beside the ETO, is the shear rate the OFP prints for the waypoint, read from under the
+   navigation log's own **SR** heading; 5 and over is red. A dash means none could be read there —
+   it is never shown as a nought. It is for the screen only: the saved PDF already carries it.
+
    **FOB before start** (optional) is the fuel on board read off the fuel panel before engine
    start. The Δ column stays against the OFP. What it adds is, under each REM plan, the figure
    that waypoint should show from the fuel actually on board — the OFP's own burn to that

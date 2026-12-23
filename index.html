@@ -536,6 +536,10 @@ td input.fuel{color:var(--c-fuel)}
 #tbl:not(.wt-on) .wt{display:none}
 td.wt{white-space:nowrap}
 td input.wind{width:76px}
+/* The OFP's shear rate: quiet until it is one to act on. */
+th.sr,td.sr{text-align:center}
+td.sr{color:var(--dim)}
+td.sr.high{color:var(--err);font-weight:700}
 td input.temp{width:52px;margin-left:4px}
 /* What each waypoint should show given the fuel actually on board before start,
    under the plan's own REM; the DIFF column stays against the plan. */
@@ -760,7 +764,7 @@ td.diff{text-align:right;font-weight:700}
     <div class="msg" id="m7"></div>
     <div class="scrollwrap"><div class="tblbox"><table id="tbl"><thead><tr>
       <th>Waypoint</th><th style="text-align:right">ET</th><th style="text-align:right">Cumul.</th>
-      <th>ETO</th><th>ATO actual</th><th style="text-align:right">REM plan<span class="fobexp" id="remFobHdr"></span></th>
+      <th>ETO</th><th class="sr" title="Shear rate, from the OFP">SR</th><th>ATO actual</th><th style="text-align:right">REM plan<span class="fobexp" id="remFobHdr"></span></th>
       <th>Fuel actual</th><th style="text-align:right">Δ</th>
       <th class="wt">Wind / temp actual</th><th style="text-align:right">Page</th>
     </tr></thead><tbody></tbody></table></div></div>
@@ -855,6 +859,7 @@ td.diff{text-align:right;font-weight:700}
         <h3>What's new in RC1.8</h3>
         <ul>
           <li>New <b>In this package</b> card lists everything the package carries besides the flight plan, so nothing attached is missed: mandatory reads and every other document stapled behind the brief (de-icing notices, Operations Manual extracts, station briefings), company NOTAMs that belong to no aerodrome (ADMIN, WAYPOINT and the like), and the brief's own contents with page numbers. Each group folds to one line with its count — tap it to expand — and each item opens as printed in the original PDF. The load message also says how many documents are attached.</li>
+          <li>New <b>SR</b> column beside ETO: the shear rate the OFP prints for each waypoint. <b>5 and over is red.</b> A dash means none was read there, not that there is no shear.</li>
           <li>Coming back from ForeFlight: the white veil and black screen are iPadOS reloading the app after unloading it to give ForeFlight memory — drawn before the app itself runs, so the app cannot colour them. The app now holds less while it is in the background (it lets go of the PDF in memory, reading it back when Save or a chart needs it), so iPadOS should unload it less often.</li>
           <li>The keypad no longer makes a sound.</li>
           <li>Direct to: once the waypoint you were cleared direct to is behind you, the direct clears itself — the chip, the DCT mark and ABEAM all go — and the flight is back on the route. Fixed: taking a second direct after (or in place of) the first no longer breaks things — it used to move the altimeter and fuel checks back onto waypoints you never flew over and delete altimeter readings already entered.</li>
@@ -940,7 +945,7 @@ td.diff{text-align:right;font-weight:700}
 
       <p class="credit">Created by <b>Ramil Bozzhanov 9871</b> with AI coding.<br>
       For bug fixes or feature requests, please contact Ramil on WhatsApp.<br>
-      <span class="build">RC1.8.37 &nbsp;·&nbsp; Build 20261215.1 &nbsp;·&nbsp; 15 Dec 2026</span></p>
+      <span class="build">RC1.8.38 &nbsp;·&nbsp; Build 20261223.1 &nbsp;·&nbsp; 23 Dec 2026</span></p>
 
     </div>
   </div>

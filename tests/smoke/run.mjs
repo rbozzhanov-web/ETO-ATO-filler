@@ -868,6 +868,37 @@ try {
     await page.close();
   }
 
+  /* ---- the OFP's shear rate ----
+     Printed under SR on each waypoint's lower line, headed on the ATO line. It
+     is read by position: a TOC prints no coordinates, so its figure is one place
+     along; MAC beside it is three figures and must never be taken for it. Five
+     and over is red; a waypoint with none printed shows a dash, not a nought. */
+  {
+    const { page, problems } = await open('index.html');
+    const tx = (x, y, s) => `BT /F1 10 Tf ${x} ${y} Td (${s}) Tj ET\n`;
+    let t = tx(50, 732, 'TO   FL   ET  ETO') + tx(50, 720, 'FREQY MORA') + tx(200, 720, 'MAC SR') + tx(300, 720, 'T/T  REM') + tx(480, 720, 'ATO');
+    [['775', '04'], [null, '05'], ['778', '11'], ['776', null], ['770', '00']].forEach(([mac, sr], k) => {
+      const y = 700 - k * 30;
+      t += tx(50, y, `W0${k}X FL350 ${k ? 10 : 0} 1234`) + tx(470, y, '....');
+      t += tx(50, y - 12, mac ? '10 N3835' : '10') + (mac ? tx(200, y - 12, mac) : '') + (sr ? tx(224, y - 12, sr) : '')
+         + tx(300, y - 12, `0.${k}0 ${30000 - k * 500}`) + tx(470, y - 12, '....');
+    });
+    const r = await page.evaluate(async a => {
+      await loadBuffer('SR.pdf', a.length, new Uint8Array(a).buffer, false);
+      document.querySelector('#etd').value = '1000';
+      document.querySelector('#calc').click();
+      const cells = [...document.querySelectorAll('#tbl td.sr')];
+      const probe = document.body.appendChild(document.createElement('i')); probe.style.color = 'var(--err)';
+      const red = getComputedStyle(probe).color; probe.remove();
+      return { sr: cells.map(c => c.textContent).join(' '),
+               red: cells.map(c => getComputedStyle(c).color === red ? 'R' : '-').join('') };
+    }, [...buildPdf({ text: t, compress: false })]);
+    check(r.sr === '4 5 11 \u2014 0', 'each waypoint shows the shear rate printed for it, and a dash where there is none' + ` (${r.sr})`);
+    check(r.red === '-RR--', 'a shear rate of 5 and over is red' + ` (${r.red})`);
+    check(problems.length === 0, 'no console errors' + (problems.length ? ': ' + problems.join(' | ') : ''));
+    await page.close();
+  }
+
   /* ---- light in the background ----
      On the way into the background the app lets go of the PDF's bytes, which
      the stored copy gives back, so iPadOS has less reason to unload it while
