@@ -290,6 +290,8 @@ contexts, so everything works on either.
    **SR**, beside the ETO, is the shear rate the OFP prints for the waypoint, read from under the
    navigation log's own **SR** heading; 5 and over is red. A dash means none could be read there —
    it is never shown as a nought. It is for the screen only: the saved PDF already carries it.
+   The level planned at each waypoint stands in small print under its name — `FL321`, or `CLB` and
+   `DES` as the OFP prints them.
 
    **FOB before start** (optional) is the fuel on board read off the fuel panel before engine
    start. The Δ column stays against the OFP. What it adds is, under each REM plan, the figure
@@ -343,6 +345,8 @@ keypad closes it as well, and so does a real scroll — one actually dragged or 
 keypad's own scroll bringing the field up above it. Only a drag made with the keypad already up
 counts: a tap seldom lands perfectly still, and the small movement of the very tap that opened
 the keypad, followed by that scroll, used to read as a drag and close it as the crew went to type.
+A touch on the panel that misses every key — the strip under the 0, the gap between two — does
+nothing: it used to take the focus from the box, and the keypad closed with it.
 
 The page scrolls plainly. Three attempts to help it along have been made and all three
 withdrawn — CSS scroll snapping, then a pull onto the nearest card once your scroll came to

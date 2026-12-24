@@ -131,6 +131,15 @@ function npHide({ revealActuals = false } = {}){
   document.body.classList.remove('numpad-open');
   if (revealActuals) revealActualsAfterNumpad(el);
 }
+// The whole panel is the keypad, not only its keys. A touch between two keys, or
+// on the strip under the 0 — taller still on an iPad with a home bar — used to
+// take the focus off the box being typed in, as a touch anywhere else on a page
+// does, and the keypad closed on it as though the entry were finished. No touch
+// on the panel moves the focus now; only the hide key, a tap outside the panel
+// or a drag of the page closes it. The mouse event is refused as well as the
+// pointer one: it is the one that moves the focus.
+for (const ev of ['pointerdown', 'mousedown'])
+  numpad.addEventListener(ev, e => e.preventDefault());
 // pointerdown, not click: click fires after the field below has already blurred
 // from the tap landing outside it, by which point NP_TARGET is already gone.
 numpad.querySelectorAll('[data-k]').forEach(b => b.addEventListener('pointerdown', e => {
@@ -1738,6 +1747,8 @@ async function parse(buf){
   let windSpan = null;
   // And its SR column — the shear rate, headed on the same line as ATO.
   let srSpan = null;
+  // And its FL column, headed on the line above that one, as WIND is.
+  let flSpan = null;
   let anchor = 0, fpl = null;
 
   for (let p = 0; p < pages.length; p++){
@@ -1769,7 +1780,7 @@ async function parse(buf){
         arr.push({ ch, x: it.x + i * it.cw, base: it.y, size: it.size, cw: it.cw });
       }
     }
-    const windHeads = [], pageRows = [];
+    const windHeads = [], flHeads = [], pageRows = [];
     for (const [, chars] of byLine){
       chars.sort((a, b) => a.x - b.x);
       const last = chars[chars.length - 1];
@@ -1777,6 +1788,8 @@ async function parse(buf){
       const cw = last.cw;
       const wh = tokensX(chars, cw).find(t => t.t === 'WIND');
       if (wh) windHeads.push({ base: last.base, x: wh.x, x1: wh.x1 });
+      const fh = tokensX(chars, cw).find(t => t.t === 'FL');
+      if (fh) flHeads.push({ base: last.base, x: fh.x, x1: fh.x1 });
 
       if (p === 0){
         page0.push({ base: last.base, chars, cw, maxX: last.x + cw,
@@ -1817,9 +1830,18 @@ async function parse(buf){
        The actual is printed on the blank line above the planned figure, so the
        row also records whether that line really is blank there, for the wind
        and a temperature after it. */
-    const head = windHeads.find(w => headers.some(h => h.page === p
-      && w.base - h.base >= 0 && w.base - h.base < 16));
+    const overAto = w => headers.some(h => h.page === p
+      && w.base - h.base >= 0 && w.base - h.base < 16);
+    const head = windHeads.find(overAto);
     if (head) windSpan = head;
+    /* The planned level: under the FL heading of that same line, on the
+       waypoint's upper line — "321", or CLB and DES on the way up and down. */
+    flSpan = flHeads.find(overAto) || flSpan;
+    if (flSpan) for (const k of pageRows){
+      const t = dotRows[k].tx.find(t => t.x < flSpan.x1 && t.x1 > flSpan.x);
+      const m = t && /^(?:FL)?(\d{3})$|^([A-Z]{3})$/.exec(t.t);
+      if (m) dotRows[k].fl = m[1] || m[2];
+    }
     if (windSpan){
       const pageChars = [...byLine.values()].flat();
       for (const k of pageRows){
@@ -1901,7 +1923,7 @@ async function parse(buf){
     if (ttm < prev){ sec++; cum = 0; }
     prev = ttm; cum += +et;
     pairs.push({ i: pairs.length, wp: a.tok[0], et: +et, cum, sec, page: a.page,
-                 sr: b.sr ?? null,
+                 sr: b.sr ?? null, fl: a.fl || null,
                  wind: a.wind || null, wx: a.wind ? a.wx : null, wfree: !!a.wfree,
                  ex: a.x, ey: a.base, ax: b.x, ay: b.base, size: a.size, cw: a.cw, font: a.font,
                  rem: /^\d+$/.test(rem) ? +rem : null, drift: cum !== ttm });
@@ -2219,7 +2241,7 @@ function paintDct(i){
   if (want && !badge){
     const b = document.createElement('span');
     b.className = 'dctbadge'; b.textContent = 'DCT';
-    cell.appendChild(b);
+    cell.insertBefore(b, cell.querySelector('.fl'));      // beside the name, not under it
   } else if (!want && badge) badge.remove();
 }
 
@@ -2379,7 +2401,7 @@ function markAbeam(row, want){
   if (want && !badge){
     const s = document.createElement('span');
     s.className = 'abbadge'; s.textContent = 'ABEAM';
-    cell.appendChild(s);
+    cell.insertBefore(s, cell.querySelector('.fl'));
   } else if (!want && badge) badge.remove();
 }
 
@@ -2674,7 +2696,10 @@ function render(t0, arr){
     const a = ACT[p.i] || {};
     const r = tb.insertRow(); r.dataset.i = p.i;
     // The waypoint name is document text — written as text, never as markup.
-    r.appendChild(mk('td', null, p.wp));
+    // Under it, small, the level the plan has the flight at there.
+    const wpTd = mk('td', null, p.wp);
+    if (p.fl) wpTd.appendChild(mk('span', 'fl', /^\d/.test(p.fl) ? 'FL' + p.fl : p.fl));
+    r.appendChild(wpTd);
     r.appendChild(mk('td', 'num', p.et));
     r.appendChild(mk('td', 'num', hhmm(p.cum)));
     r.appendChild(mk('td', 'eto', fmt(p.t)));

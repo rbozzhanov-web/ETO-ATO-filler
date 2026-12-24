@@ -868,6 +868,52 @@ try {
     await page.close();
   }
 
+  /* ---- a touch between the keys ----
+     The bug this guards: a touch on the keypad that missed every key — the strip
+     under the 0, a gap between two — took the focus off the box being typed in,
+     and the keypad closed. Only the hide key closes it from inside. */
+  {
+    const { page } = await open('index.html');
+    const tap = (x, y) => engineName === 'webkit' ? page.touchscreen.tap(x, y) : page.mouse.click(x, y);
+    const shown = () => page.evaluate(() => document.querySelector('#numpad').classList.contains('show'));
+    await page.evaluate(() => {
+      document.querySelector('#c2').classList.remove('hide');
+      document.querySelector('#numpad').style.transition = 'none';
+    });
+    const closed = [];
+    const at = await page.evaluate(() => {
+      document.querySelector('#etd').focus();
+      const box = q => document.querySelector(q).getBoundingClientRect();
+      const pad = box('#numpad'), zero = box('[data-k="0"]'), one = box('[data-k="1"]'), sign = box('#numpadSign'), prev = box('#numpadPrev');
+      const mid = b => [b.x + b.width / 2, b.y + b.height / 2];
+      return { 'under the 0': [mid(zero)[0], (zero.bottom + pad.bottom) / 2], 'above the 0': [mid(zero)[0], zero.top - 3],
+               'between 1 and 2': [one.right + 3, mid(one)[1]], 'the empty slot': mid(sign), 'the bar': [mid(pad)[0], pad.y + 12],
+               'the edge': [pad.x + 3, mid(one)[1]], 'a greyed Previous': mid(prev) };
+    });
+    for (const [where, [x, y]] of Object.entries(at)){
+      await page.evaluate(() => { document.activeElement.blur(); document.querySelector('#etd').focus(); });
+      await tap(x, y); await page.waitForTimeout(60);
+      if (!await shown()) closed.push(where);
+    }
+    check(!closed.length, 'a touch that misses every key leaves the keypad open' + (closed.length ? ` (closed: ${closed.join(', ')})` : ''));
+    const hide = await page.evaluate(() => { const b = document.querySelector('#numpadHide').getBoundingClientRect(); return [b.x + 22, b.y + 22]; });
+    await tap(...hide); await page.waitForTimeout(60);
+    check(!await shown(), 'while the hide key still closes it');
+    await page.close();
+  }
+  for (const file of ['index.html', 'journey-log.html']){
+    const { page } = await open(file);
+    await page.setViewportSize({ width: 390, height: 844 });
+    const r = await page.evaluate(() => {
+      const pad = document.querySelector('#numpad'); pad.classList.add('show');
+      const refused = ['pointerdown', 'mousedown'].every(t => !pad.dispatchEvent(new MouseEvent(t, { bubbles: true, cancelable: true })));
+      const del = document.querySelector('#numpad .np-del').getBoundingClientRect(), hide = document.querySelector('#numpadHide').getBoundingClientRect();
+      return { refused, clear: hide.left >= del.right };
+    });
+    check(r.refused && r.clear, `${file}: no touch on the panel takes the focus, and on a phone the hide key is clear of delete`);
+    await page.close();
+  }
+
   /* ---- the OFP's shear rate ----
      Printed under SR on each waypoint's lower line, headed on the ATO line. It
      is read by position: a TOC prints no coordinates, so its figure is one place
@@ -877,9 +923,9 @@ try {
     const { page, problems } = await open('index.html');
     const tx = (x, y, s) => `BT /F1 10 Tf ${x} ${y} Td (${s}) Tj ET\n`;
     let t = tx(50, 732, 'TO   FL   ET  ETO') + tx(50, 720, 'FREQY MORA') + tx(200, 720, 'MAC SR') + tx(300, 720, 'T/T  REM') + tx(480, 720, 'ATO');
-    [['775', '04'], [null, '05'], ['778', '11'], ['776', null], ['770', '00']].forEach(([mac, sr], k) => {
+    [['775', '04', 'CLB'], [null, '05', '301'], ['778', '11', '321'], ['776', null, '---'], ['770', '00', 'DES']].forEach(([mac, sr, fl], k) => {
       const y = 700 - k * 30;
-      t += tx(50, y, `W0${k}X FL350 ${k ? 10 : 0} 1234`) + tx(470, y, '....');
+      t += tx(50, y, `W0${k}X ${fl}   ${k ? 10 : 0} 1234`) + tx(470, y, '....');
       t += tx(50, y - 12, mac ? '10 N3835' : '10') + (mac ? tx(200, y - 12, mac) : '') + (sr ? tx(224, y - 12, sr) : '')
          + tx(300, y - 12, `0.${k}0 ${30000 - k * 500}`) + tx(470, y - 12, '....');
     });
@@ -891,9 +937,11 @@ try {
       const probe = document.body.appendChild(document.createElement('i')); probe.style.color = 'var(--err)';
       const red = getComputedStyle(probe).color; probe.remove();
       return { sr: cells.map(c => c.textContent).join(' '),
+               fl: [...document.querySelectorAll('#tbl tbody tr[data-i]')].map(r => (r.querySelector('.fl') || {}).textContent || '-').join(' '),
                red: cells.map(c => getComputedStyle(c).color === red ? 'R' : '-').join('') };
     }, [...buildPdf({ text: t, compress: false })]);
     check(r.sr === '4 5 11 \u2014 0', 'each waypoint shows the shear rate printed for it, and a dash where there is none' + ` (${r.sr})`);
+    check(r.fl === 'CLB FL301 FL321 - DES', 'and under its name the level the plan has it at' + ` (${r.fl})`);
     check(r.red === '-RR--', 'a shear rate of 5 and over is red' + ` (${r.red})`);
     check(problems.length === 0, 'no console errors' + (problems.length ? ': ' + problems.join(' | ') : ''));
     await page.close();
