@@ -245,7 +245,7 @@ html.app-resuming body,html.app-resuming .numpad{transition:none!important}
 .np-prev,.np-next{display:flex; align-items:center; gap:3px}
 .np-prev svg,.np-next svg{width:18px; height:18px; display:block; fill:none;
   stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round}
-.np-prev:disabled{color:var(--dim); opacity:.5}
+.np-prev:disabled{pointer-events:none;color:var(--dim); opacity:.5}
 .numpad-body{padding:0 8px calc(8px + env(safe-area-inset-bottom))}
 .numpad-grid{display:grid; grid-template-columns:repeat(3,1fr); gap:6px;
   width:100%; max-width:420px; margin:0 auto}
@@ -265,6 +265,9 @@ html.app-resuming body,html.app-resuming .numpad{transition:none!important}
 .np-hide svg{width:24px; height:24px; display:block; margin:0 auto; fill:none;
   stroke:currentColor; stroke-width:1.5; stroke-linecap:round; stroke-linejoin:round}
 .np-hide:active{background:color-mix(in srgb, var(--dim) 16%, transparent)}
+/* On a screen too narrow to leave the grid a margin the hide key stood on top of
+   the delete key's right half; there the keys make room for it beside them. */
+@media (max-width:540px){.numpad-body{padding-right:66px}}
 /* The companion pads the body for this, since that page scrolls as a whole and
    the padding merely adds room while the page still runs on under the keypad.
    Here the body is a fixed-height flex column, so padding it does the opposite:

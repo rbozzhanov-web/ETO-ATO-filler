@@ -501,6 +501,15 @@ function npHide(){
   numpad.classList.remove('show');
   document.body.classList.remove('numpad-open');
 }
+// The whole panel is the keypad, not only its keys. A touch between two keys, or
+// on the strip under the 0 — taller still on an iPad with a home bar — used to
+// take the focus off the box being typed in, as a touch anywhere else on a page
+// does, and the keypad closed on it as though the entry were finished. No touch
+// on the panel moves the focus now; only the hide key, a tap outside the panel
+// or a drag of the page closes it. The mouse event is refused as well as the
+// pointer one: it is the one that moves the focus.
+for (const ev of ['pointerdown', 'mousedown'])
+  numpad.addEventListener(ev, e => e.preventDefault());
 numpad.querySelectorAll('[data-k]').forEach(b => b.addEventListener('pointerdown', e => {
   e.preventDefault();
   b.dataset.k === 'del' ? npDelete() : npInsert(b.dataset.k);

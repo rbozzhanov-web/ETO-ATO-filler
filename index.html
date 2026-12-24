@@ -365,7 +365,7 @@ html.app-resuming .scrollwrap::after,html.app-resuming .chev{transition:none!imp
 .np-prev,.np-next{display:flex;align-items:center;gap:3px}
 .np-prev svg,.np-next svg{width:18px;height:18px;display:block;fill:none;
   stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-.np-prev:disabled{color:var(--dim);opacity:.5}
+.np-prev:disabled{pointer-events:none;color:var(--dim);opacity:.5}
 .numpad-body{padding:0 8px calc(8px + env(safe-area-inset-bottom))}
 .numpad-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;
   width:100%;max-width:420px;margin:0 auto}
@@ -388,6 +388,9 @@ html.app-resuming .scrollwrap::after,html.app-resuming .chev{transition:none!imp
 .np-hide svg{width:24px;height:24px;display:block;margin:0 auto;fill:none;
   stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
 .np-hide:active{background:color-mix(in srgb,var(--dim) 16%,transparent)}
+/* On a screen too narrow to leave the grid a margin the hide key stood on top of
+   the delete key's right half; there the keys make room for it beside them. */
+@media (max-width:540px){.numpad-body{padding-right:66px}}
 body.numpad-open{padding-bottom:var(--numpad-h,0px)}
 .hint{margin-top:10px;font-size:13px;color:var(--dim);display:flex;gap:10px;align-items:center;flex-wrap:wrap}
 .hint b{color:var(--txt);font-family:ui-monospace,Menlo,monospace}
@@ -543,6 +546,7 @@ td.sr.high{color:var(--err);font-weight:700}
 td input.temp{width:52px;margin-left:4px}
 /* What each waypoint should show given the fuel actually on board before start,
    under the plan's own REM; the DIFF column stays against the plan. */
+td .fl{display:block;margin-top:1px;font-size:11px;font-weight:400;color:var(--dim)}
 td .fobexp{display:block;margin-top:2px;font-size:11px;font-weight:600;color:var(--dim)}
 td.diff{text-align:right;font-weight:700}
 
@@ -859,6 +863,8 @@ td.diff{text-align:right;font-weight:700}
         <h3>What's new in RC1.8</h3>
         <ul>
           <li>New <b>In this package</b> card lists everything the package carries besides the flight plan, so nothing attached is missed: mandatory reads and every other document stapled behind the brief (de-icing notices, Operations Manual extracts, station briefings), company NOTAMs that belong to no aerodrome (ADMIN, WAYPOINT and the like), and the brief's own contents with page numbers. Each group folds to one line with its count — tap it to expand — and each item opens as printed in the original PDF. The load message also says how many documents are attached.</li>
+          <li>Fixed: the keypad closed when a touch missed the keys — under the <b>0</b> or between two of them. It now closes only on its hide key, a tap outside it, or a drag of the page.</li>
+          <li>Under each waypoint's name, in small print, the flight level the OFP plans there (CLB and DES in the climb and descent).</li>
           <li>New <b>SR</b> column beside ETO: the shear rate the OFP prints for each waypoint. <b>5 and over is red.</b> A dash means none was read there, not that there is no shear.</li>
           <li>Coming back from ForeFlight: the white veil and black screen are iPadOS reloading the app after unloading it to give ForeFlight memory — drawn before the app itself runs, so the app cannot colour them. The app now holds less while it is in the background (it lets go of the PDF in memory, reading it back when Save or a chart needs it), so iPadOS should unload it less often.</li>
           <li>The keypad no longer makes a sound.</li>
@@ -945,7 +951,7 @@ td.diff{text-align:right;font-weight:700}
 
       <p class="credit">Created by <b>Ramil Bozzhanov 9871</b> with AI coding.<br>
       For bug fixes or feature requests, please contact Ramil on WhatsApp.<br>
-      <span class="build">RC1.8.38 &nbsp;·&nbsp; Build 20261223.1 &nbsp;·&nbsp; 23 Dec 2026</span></p>
+      <span class="build">RC1.8.39 &nbsp;·&nbsp; Build 20261224.1 &nbsp;·&nbsp; 24 Dec 2026</span></p>
 
     </div>
   </div>
