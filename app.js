@@ -2223,15 +2223,6 @@ function trackIdx(){
   return { ci, ni };
 }
 
-// Which of a direct's abeam positions to put the crew straight onto right
-// after taking it — the rule itself is in ofp-core.js, alongside the rest of
-// the flight arithmetic. Only used for that one moment: ongoing tracking
-// follows trackIdx above instead, which keeps moving on its own.
-const abeamIdx = off => abeamAt(RESULT,
-  p => isSkipped(p.i),
-  p => atoOf(p) !== null,
-  p => sinceDue(p.t + off) >= 0);
-
 function paintDct(i){
   const tr = rowOf(i);
   if (!tr) return;
@@ -2288,10 +2279,12 @@ function applyDirect(target){
   syncDct();
   setPick(false);
   afterDct();
-  // Land the crew on the first waypoint the direct puts abeam — the next time
-  // they will have to write down — and never on the waypoint the direct runs to,
-  // which is a long way ahead and has nothing owing on it yet. refreshProgress
-  // has just scrolled that same row to the top. preventScroll keeps focus() from
+  // Land the crew on the highlighted waypoint — the next time they will have to
+  // write down — and never on the waypoint the direct runs to, which is a long
+  // way ahead and has nothing owing on it yet. The highlight is the one answer to
+  // where that is: this used to look for the first cut-out waypoint without a
+  // time instead, and once an earlier direct's were kept as history that was one
+  // of those, far behind, with the table scrolled back to it. preventScroll keeps focus() from
   // pulling it back off, but select() has no such option, and the browser applies
   // its own scroll-into-view a frame later rather than inside the call itself — a
   // correction issued straight after select() lands before that and gets overrun
@@ -2302,22 +2295,24 @@ function applyDirect(target){
   // every scrollable ancestor and can take the page down with it too. Told to
   // stand down this once, the keypad still opens; only its own reveal is
   // skipped, since scrollRowToTop is what positions the field instead.
-  const ab = abeamIdx(currentOffset());
-  const abAt = ab.ci >= 0 ? ab.ci : ab.ni;
-  const abeamRow = abAt >= 0 && rowOf(RESULT[abAt].i);
-  const abeamInput = abeamRow && abeamRow.querySelector('input.ato');
-  if (abeamInput){
+  const row = $('#tbl tr.next');
+  if (!row) return;
+  // The keypad comes up for a waypoint abeam, as before; a direct that cuts
+  // nothing out leaves the crew with the highlight alone.
+  const inp = isAbeamNow(row.dataset.i) && row.querySelector('input.ato');
+  if (inp){
     npSuppressScrollNext();
-    abeamInput.focus({ preventScroll: true });
-    abeamInput.setSelectionRange(0, abeamInput.value.length);
-    requestAnimationFrame(() => scrollRowToTop(abeamRow));
+    inp.focus({ preventScroll: true });
+    inp.setSelectionRange(0, inp.value.length);
   }
+  requestAnimationFrame(() => scrollRowToTop(row));
 }
 
 function undoDirect(){
   DCT.marks = DCT.marks.filter(m => m.done);
   syncDct();
   afterDct();
+  requestAnimationFrame(() => scrollRowToTop($('#tbl tr.next')));
 }
 
 // Back on the route: the waypoint the direct ran to is behind — its time is

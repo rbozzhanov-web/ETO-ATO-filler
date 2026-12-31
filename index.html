@@ -863,6 +863,7 @@ td.diff{text-align:right;font-weight:700}
         <h3>What's new in RC1.8</h3>
         <ul>
           <li>New <b>In this package</b> card lists everything the package carries besides the flight plan, so nothing attached is missed: mandatory reads and every other document stapled behind the brief (de-icing notices, Operations Manual extracts, station briefings), company NOTAMs that belong to no aerodrome (ADMIN, WAYPOINT and the like), and the brief's own contents with page numbers. Each group folds to one line with its count — tap it to expand — and each item opens as printed in the original PDF. The load message also says how many documents are attached.</li>
+          <li>Fixed: with a second or later <b>Direct to</b>, the cursor jumped to a waypoint an earlier direct had cut out, scrolling the table far back. It now always goes to the highlighted waypoint, and the table is put on it — after <b>Undo</b> as well.</li>
           <li>Fixed: the keypad closed when a touch missed the keys — under the <b>0</b> or between two of them. It now closes only on its hide key, a tap outside it, or a drag of the page.</li>
           <li>Under each waypoint's name, in small print, the flight level the OFP plans there (CLB and DES in the climb and descent).</li>
           <li>New <b>SR</b> column beside ETO: the shear rate the OFP prints for each waypoint. <b>5 and over is red.</b> A dash means none was read there, not that there is no shear.</li>
@@ -951,7 +952,7 @@ td.diff{text-align:right;font-weight:700}
 
       <p class="credit">Created by <b>Ramil Bozzhanov 9871</b> with AI coding.<br>
       For bug fixes or feature requests, please contact Ramil on WhatsApp.<br>
-      <span class="build">RC1.8.39 &nbsp;·&nbsp; Build 20261224.1 &nbsp;·&nbsp; 24 Dec 2026</span></p>
+      <span class="build">RC1.8.40 &nbsp;·&nbsp; Build 20261231.1 &nbsp;·&nbsp; 31 Dec 2026</span></p>
 
     </div>
   </div>
