@@ -849,6 +849,11 @@ try {
       at(70); ato(9, 68);                      // the waypoint it ran to, reached
       out.backSigns = signs(); out.backSkipped = skipped();
       at(75); applyDirect(I(12));              // the next direct
+      // The crew is put on the highlighted waypoint, not on an unwritten one an
+      // earlier direct cut out: that sent the cursor, and the table, far back.
+      const on = () => { const c = document.activeElement.closest('tr'), h = document.querySelector('#tbl tr.next');
+        return (c ? RESULT.findIndex(p => p.i === +c.dataset.i) : 'none') + '/' + RESULT.findIndex(p => p.i === +h.dataset.i); };
+      out.cursor = on();
       out.nextSkipped = skipped(); out.nextSigns = signs();
       out.checkAfter = CHECKS.map(c => c.wp.wp).join(); out.readings = JSON.stringify(ALT);
       at(76); document.querySelector('#dctChips b').click();          // undo: only the one in effect
@@ -861,6 +866,7 @@ try {
     check(r.backSigns === '/0/0' && r.backSkipped === '2,3,4,5,6,7,8',
           'once its waypoint is behind, every sign of the direct goes and the flight is back on the route' + ` (${r.backSigns})`);
     check(r.nextSkipped === '2,3,4,5,6,7,8,10,11' && /W12/.test(r.nextSigns), 'the next direct adds to what was flown, it does not forget it');
+    check(r.cursor === '10/10', 'a direct after another puts the cursor on the highlighted waypoint' + ` (cursor/highlight ${r.cursor})`);
     check(r.check === r.checkAfter && /35000/.test(r.readings),
           'and the altimeter check stays on its waypoint with its readings' + ` (${r.check} -> ${r.checkAfter} ${r.readings})`);
     check(r.undone === '2,3,4,5,6,7,8', 'Undo takes back only the direct in effect');

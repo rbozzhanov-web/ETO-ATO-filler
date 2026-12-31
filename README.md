@@ -413,6 +413,9 @@ outright, and the waypoints it cuts out are worked out fresh from wherever the f
 at the moment it is entered, not from whatever the direct it replaces left behind. The chip in the
 toolbar undoes the one direct in effect.
 
+The cursor and the table always go to the highlighted waypoint — with the keypad up when it is
+one passed abeam — never to one an earlier direct cut out.
+
 A direct is over once the waypoint it ran to is behind — its time written and reached, or tracking
 past it. The chip, the DCT mark and ABEAM all go and the flight is back on the route. What the
 direct cut out stays cut out, quietly: those waypoints were passed abeam, not overflown, and the
